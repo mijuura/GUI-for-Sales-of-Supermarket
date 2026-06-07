@@ -1,0 +1,501 @@
+---
+title: "R Notebook"
+output: html_notebook
+---
+
+DSP PROJECT
+
+```{r}
+
+
+library(shiny)
+library(shinydashboard)
+library(tidyverse)
+library(ggplot2)
+library(viridis)
+library(plotly)
+
+library(anytime)
+
+sales <- read.csv("C:\Users\HP\OneDrive - ump.edu.my\sem 4\dsp 2\gp project\sales_data.csv")
+
+
+# # Convert "Date" column to yyyy-mm-dd format
+# sales$Date <- anydate(sales$Date)
+# 
+# # Convert "Date" column to Date type
+# sales$Date <- as.Date(sales$Date)
+
+
+ui <- dashboardPage(
+  dashboardHeader(title="Sales of Supermarket"),
+  dashboardSidebar(
+    
+    sidebarMenu(
+      sidebarSearchForm("searchText", "buttonSearch", "Search"),
+      menuItem("Cover Page", tabName = "dash1", icon = icon("dashboard")),
+      menuItem("Members", tabName = "dash2"),
+      menuItem("Introduction", tabName = "dash3"),
+      menuItem("Donut & Bean", tabName = "dash4"),
+      menuItem("Scatter & Lolipop", tabName = "dash5"),
+      menuItem("Barplot & Boxplot", tabName = "dash6"),
+      menuItem("Linechart & Stacked Bar", tabName = "dash7"),
+      menuItem("Conclusion", tabName = "dash8"),
+      menuItem("Summary", tabName = "summ")
+    
+    )
+  ),
+  
+  dashboardBody(
+    
+    tabItems(
+      tabItem(
+        
+        tabName = "dash1",
+        
+        imageOutput("coverPage")
+        
+      ),
+      tabItem(
+        
+        tabName = "dash2",
+        
+        imageOutput("members")
+        
+        
+      ),
+      tabItem(
+        
+        tabName = "dash3",
+        #imageOutput("intro")
+        
+        
+      ),
+      tabItem(
+        
+        tabName = "dash4",
+        
+        fluidRow(
+          column(width = 6,
+                 selectInput("custTypeFilter", "Select Customer Type:",
+                             choices = unique(sales$CustType), 
+                             selected = c("Member", "Normal"), multiple = TRUE)
+          ),
+          column(width = 6,
+                 radioButtons("gender", "Selection for Gender:", 
+                              choices = unique(sales$Gender), selected = NULL, inline = TRUE)
+          )
+        ),
+        
+        box(title = "Distribution by Customer Type, Payment, and Gross Income", status = "primary", solidHeader = TRUE, plotlyOutput("donutChart")),
+        
+        box(title = "Number of Product Line by Gender", status = "primary", solidHeader = TRUE, plotOutput("bean"))
+        
+      ),
+      
+      
+      
+      tabItem(
+        
+        tabName = "dash5",
+       
+        selectInput("branchScatter", "Select Branch:", choices = c("A", "B", "C"), selected = c("A", "B", "C"), multiple = TRUE),
+        box(title = "Gross Income Trend by Date and City", status = "primary", solidHeader = TRUE, plotOutput("scatter_plot")),
+        box(title = "Average of Gross Income by Product", status = "primary", solidHeader = TRUE, plotOutput("lolipop"))
+        
+      ),
+      
+      tabItem(
+        
+        tabName = "dash6",
+        #h1("Bar and Boxplot Chart"),
+        
+        tabsetPanel(type = "tab",
+                    tabPanel("Individual Branches", 
+                             selectInput("branch", label = "Select Branch:",
+                                         choices = c("A", "B", "C")),
+                             box(plotOutput("barplot")),
+                             box(plotOutput("boxplot"))
+                             
+                    ),
+                    
+                    tabPanel("Combined",
+                             style = "margin-top: 25px;",
+                             box(plotOutput("combined_barplot")),
+                             box(plotOutput("combined_boxplot"))
+                    )
+                    
+        )
+        
+      ),
+      
+      tabItem(
+        
+        tabName = "dash7",
+        
+        tabsetPanel(type = "tab",
+                    tabPanel("Stacked Bar",
+                             sidebarLayout(
+                               sidebarPanel(
+                                 
+                                 style = "margin-top: 25px;",
+                                 sliderInput("ratingFilter", "Select Rating:",
+                                             min = 0, max = 10, value = 0, step = 1, ticks = TRUE, animate = TRUE)),
+                               mainPanel(
+                                 
+                                 style = "margin-top: 25px;",
+                                 style = "margin-top: 20px;",  # Add margin-top to move down
+                                 plotlyOutput("stackedBarChart"))
+                             )
+                             
+                        ),
+                    tabPanel("Line Chart",
+                             sidebarLayout(
+                               sidebarPanel(
+                                 
+                                 style = "margin-top: 25px;",
+                                 checkboxGroupInput("cityFilter", "Select City:",
+                                                    choices = c("All", unique(sales$City)), selected = "All")
+                               ),
+                               mainPanel(
+                                 
+                                 style = "margin-top: 25px;",  # Add margin-top to move down
+                                 plotlyOutput("lineChart"))
+                            )
+                    )
+        )
+      
+      ),
+      tabItem(
+        
+        tabName = "dash8",
+        #imageOutput("conclusion")
+        
+       
+      ),
+      tabItem(
+        
+        tabName = "summ",
+        h1("Summary"),
+        
+        tabsetPanel(type = "tab",
+                    tabPanel("Data Table", div(DT::dataTableOutput("sumTable"), style = "font-size: 55%")),
+                    tabPanel("Summary", verbatimTextOutput("summ")),
+                    tabPanel("Thanks", imageOutput("tq"))
+        )
+        
+      )
+      
+    )
+  )
+)
+
+server <- function(input, output) {
+  
+  # Cover Page
+  output$coverPage <- renderImage(
+    
+    list(
+    src = "C:\\Users\\HP\\OneDrive - ump.edu.my\\sem 4\\dsp 2\\gp project\\cover page.png", width = "100%", height = "auto"
+    ),
+    deleteFile = FALSE
+    
+  )
+  
+  # Members
+  output$members <- renderImage(
+    
+    list(
+      src = "C:\\Users\\HP\\OneDrive - ump.edu.my\\sem 4\\dsp 2\\gp project\\members.png", width = "100%", height = "auto"
+    ),
+    deleteFile = FALSE
+    
+  )
+  
+  # # Intro
+  # output$intro <- renderImage(
+  #   
+  #   list(
+  #     src = , width = "100%", height = "auto"
+  #   ),
+  #   deleteFile = FALSE
+  #   
+  # )
+  
+  
+  
+  # Calculate total sales by customer type and payment
+  output$donutChart <- renderPlotly({
+    
+    # Reactive expression for filtered data
+    filtered_data <- reactive({
+      if("All" %in% input$custTypeFilter) {
+        return(sales)
+      } else {
+        return(sales[sales$CustType %in% input$custTypeFilter, ])
+      }
+    })
+    
+    payment_group <- aggregate(TotalPrice ~ Payment + CustType, filtered_data(), sum)
+    plot_ly(payment_group, labels = ~paste(Payment, CustType), values = ~TotalPrice, type = 'pie', hole = 0.6) %>%
+      layout(title = "Distribution by Customer Type, Payment, and Gross Income",
+             showlegend = TRUE)
+    
+  })
+  
+  output$sumTable <- DT::renderDataTable({
+    
+    DT::datatable(sales, extensions = 'Buttons', options = list(
+      dom = 'Bfrtip',
+      buttons = c('copy', 'csv', 'excel', 'pdf', 'print')
+    ))
+    
+  })
+  
+  output$lolipop <- renderPlot({
+    
+    sales %>% 
+      group_by(ProductType) %>%
+      summarise(mean_grossIncome = mean(GIncome)) %>%
+      mutate(ProductType = fct_reorder(ProductType, mean_grossIncome)) %>%
+      ggplot(aes(ProductType, mean_grossIncome, colour=ProductType)) + 
+      geom_point(size=3)+
+      geom_segment(aes(x = ProductType,
+                       y = mean(sales$GIncome),
+                       xend = ProductType,
+                       yend = mean_grossIncome),
+                   colour = "grey")+
+      geom_hline(yintercept = mean(sales$GIncome),
+                 colour = "grey",
+                 size = 1)+
+      theme_bw()+
+      theme(axis.text.x = element_text(angle = 90)) + 
+      labs(title = "Average Gross Income by Product Line",
+           x = "Product",
+           y = "Average Gross Income")
+    
+  })
+  
+  output$bean <- renderPlot({
+    
+    sales %>% 
+      filter(Gender == input$gender) %>%
+      select(ProductType) %>%
+      count(ProductType) %>%
+      mutate(ProductType = fct_reorder(ProductType, n)) %>%
+      ggplot(aes(x=n, y=ProductType, fill = ProductType)) +
+      geom_col() +
+      ylab("") +
+      xlab("") +  
+      labs(title = "Number of Product Line by Gender") + 
+      theme_bw()
+    
+  })
+  
+  output$scatter_plot <- renderPlot({
+    
+    # Filter data based on selected branch
+    if("All" %in% input$branchScatter) {
+      filtered_data <- sales
+    } else {
+      filtered_data <- subset(sales, Branch %in% input$branchScatter)
+    }
+  
+    # Scatter Plot
+    # Define colors for each branch
+    branch_colors <- c("A" = "deeppink", "B" = "cyan", "C" = "gold")
+    
+    # Create scatter plot
+    ggplot(filtered_data, aes(x = Tax, y = Rating, color = Branch)) +
+      geom_point() +
+      scale_color_manual(values = branch_colors) +  # Assign colors based on branch
+      labs(x = "Tax (5%)", y = "Rating", color = "Branch") +
+      theme_minimal()  
+  
+  })
+  
+  # barplot
+  output$barplot <- renderPlot({
+    
+    branch_data <- subset(sales, Branch == input$branch)
+    
+    # Group the data by 'ProductType' and aggregate 'Price' for each group
+    grouped_data <- branch_data %>%
+      group_by(ProductType) %>%
+      summarise(Price = sum(Price, na.rm = TRUE))
+    
+    # Create a bar plot
+    p <- ggplot(grouped_data, aes(x = ProductType, y = Price, fill = ProductType)) +
+      geom_bar(stat = "identity") +
+      geom_text(aes(label = Price), vjust = -0.5, size = 3) +
+      labs(title = paste("Bar plot of Total Price for Branch", input$branch, "by Product Type"),
+           x = "Product Type",
+           y = "Total Price") +
+      theme_minimal() +
+      theme(legend.position = "none") +
+      scale_fill_discrete(guide = FALSE)
+    
+    print(p)
+    
+  })
+  
+  #combined_barplot
+  output$combined_barplot <- renderPlot({
+    grouped_data <- sales %>%
+      group_by(Branch, ProductType) %>%
+      summarise(Price = sum(Price, na.rm = TRUE)) %>%
+      pivot_wider(names_from = ProductType, values_from = Price)
+    
+    branches <- grouped_data$Branch
+    product_types <- colnames(grouped_data)[-1]
+    
+    max_product_types <- 5
+    product_types_to_plot <- product_types[1:max_product_types]
+    
+    bar_width <- 0.5
+    
+    x <- seq(1, length(branches))
+    
+    plot_data <- data.frame(x = rep(x, length(product_types_to_plot)),
+                            y = unlist(grouped_data[product_types_to_plot]),
+                            product_type = rep(product_types_to_plot, each = length(branches)))
+    
+    p <- ggplot(plot_data, aes(x = x, y = y, fill = product_type)) +
+      geom_bar(stat = "identity", width = bar_width, position = position_dodge()) +
+      geom_text(aes(label = y), vjust = -0.5, size = 3, position = position_dodge(width = bar_width)) +
+      scale_x_continuous(breaks = x, labels = branches) +
+      labs(title = "Combined Bar plot of Total Price by Product Type and Branch",
+           x = "Branch",
+           y = "Total Price") + 
+      theme_minimal() + 
+      theme(legend.position = "none") + 
+      scale_fill_brewer(palette = "RdBu")
+    
+    print(p)
+  })
+  
+  output$boxplot <- renderPlot({
+    branch_data <- subset(sales, Branch == input$branch)
+    
+    p <- ggplot(branch_data, aes(x = Branch, y = GIncome, fill = Branch)) +
+      geom_boxplot() +
+      labs(title = paste("Box plot of Gross Income for Branch", input$branch),
+           x = "Branch",
+           y = "Gross Income") +
+      theme_minimal() +
+      theme(legend.position = "none") +
+      scale_fill_manual(values = c("A" = "violet", "B" = "skyblue", "C" = "salmon"))
+    
+    print(p)
+  })
+  
+  output$combined_boxplot <- renderPlot({
+    p <- ggplot(sales, aes(x = Branch, y = GIncome, fill = Branch)) +
+      geom_boxplot() +
+      labs(title = "Combined Box plot of Gross Income by Branch",
+           x = "Branch",
+           y = "Gross Income") +
+      theme_minimal() +
+      theme(legend.position = "none") +
+      scale_fill_manual(values = c("violet", "skyblue", "salmon")) # Adjust colors as needed
+    
+    print(p)
+  })
+  
+  # Creating stacked bar chart
+  output$stackedBarChart <- renderPlotly({
+    
+    # Reactive expression for filtered data
+    filtered_data <- reactive({
+      if (input$ratingFilter == 0) {
+        return(sales)
+      } else {
+        return(sales[sales$Rating == input$ratingFilter, ])
+      }
+    })
+    
+    filtered_data_copy <- filtered_data()
+    
+    if (nrow(filtered_data_copy) == 0) {
+      return(NULL)  # Return NULL if no data to plot
+    }
+    
+    # Define colors based on rating
+    rating_colors <- c("red", "orange", "yellow", "green", "blue", "purple", "brown", "pink", "gray", "black")
+    
+    # Create a factor of Rating for proper color assignment
+    filtered_data_copy$Rating <- factor(filtered_data_copy$Rating, levels = 0:10)
+    
+    stacked_bar <- filtered_data_copy %>%
+      group_by(ProductType, Rating) %>%  # Removed Price from grouping
+      summarise(Prices = sum(Price), .groups = 'drop') %>%  # Summarize Price for each ProductType and Rating
+      plot_ly(x = ~ProductType, y = ~Prices, color = ~Rating, type = 'bar', colors = rating_colors, hoverinfo = 'text',
+              text = ~paste("Product Type: ", ProductType, "<br>Price: $", Prices, "<br>Ratings: ", Rating)) %>%
+      layout(title = "Stacked Bar Chart: Ratings, Product Type, and Price",
+             xaxis = list(title = "Product Type"),
+             yaxis = list(title = "Prices"),
+             barmode = 'stack',
+             margin = list(t = 100, b = 50, l = 100, r = 50))
+    
+    return(stacked_bar)
+  })
+  
+  
+
+  # Plotting line chart
+  output$lineChart <- renderPlotly({
+
+    # Reactive expression for filtered data
+    filtered_data <- reactive({
+       if ("All" %in% input$cityFilter) {
+        return(sales)
+       } else {
+         return(sales[sales$City %in% input$cityFilter, ])
+       }
+     })
+  
+     filtered_data_copy <- filtered_data()  # Make a copy of the filtered data
+  
+     # Ensure data is sorted by date
+     filtered_data_copy <- arrange(filtered_data_copy, Date)
+       plot_ly(filtered_data_copy, x = ~Date, y = ~GIncome, color = ~City, type = 'scatter', mode = 'lines+markers') %>%
+       layout(title = "Gross Income Trend by Date and City",
+              xaxis = list(title = "Date"),
+              yaxis = list(title = "Gross Income"),
+              showlegend = TRUE,
+              margin = list(t = 100, b = 70, l = 100, r = 50))
+   })
+
+  # # Conclusion
+  # output$conclusion <- renderImage(
+  #
+  #   list(
+  #     src = , width = "100%", height = "auto"
+  #   ),
+  #   deleteFile = FALSE
+  #
+  # )
+  
+  output$summ <- renderPrint({
+    summary(sales)
+    
+  })
+  
+  # TQ
+  output$tq <- renderImage(
+
+    list(
+      src = "C:\\Users\\HP\\OneDrive - ump.edu.my\\sem 4\\dsp 2\\gp project\\tq.png", width = "100%", height = "auto"
+    ),
+    deleteFile = FALSE
+
+  )
+  
+}
+
+shinyApp(ui = ui, server = server)
+
+
+```
+
+
